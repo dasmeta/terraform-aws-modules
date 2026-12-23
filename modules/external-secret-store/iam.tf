@@ -41,6 +41,16 @@ resource "aws_iam_policy" "store" {
       }
     ]
   })
+
+  lifecycle {
+    precondition {
+      condition = alltrue([
+        for arn in var.additional_secret_arns :
+        try(slice(split(":", arn), 3, 5) == tolist([local.region, data.aws_caller_identity.current.account_id]), false)
+      ])
+      error_message = "Additional secret ARNs must use the SecretStore Region (${local.region}) and AWS provider account (${data.aws_caller_identity.current.account_id})."
+    }
+  }
 }
 
 resource "aws_iam_role_policy_attachment" "store" {

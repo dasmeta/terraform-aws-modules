@@ -6,15 +6,15 @@ variable "name" {
 variable "additional_secret_arns" {
   type        = list(string)
   default     = []
-  description = "Additional AWS Secrets Manager secret ARNs the store role can read. Wildcards are supported in the secret name portion."
+  description = "Additional AWS Secrets Manager secret ARNs the store role can read. Wildcards require a literal prefix in the secret name portion."
   nullable    = false
 
   validation {
     condition = alltrue([
       for arn in var.additional_secret_arns :
-      can(regex("^arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@*?-]+$", arn))
+      can(regex("^arn:[a-z0-9-]+:secretsmanager:[a-z0-9-]+:[0-9]{12}:secret:[A-Za-z0-9/_+=.@-][A-Za-z0-9/_+=.@*?-]*$", arn))
     ])
-    error_message = "Each additional secret ARN must specify Secrets Manager, a Region, a 12-digit AWS account ID, and a secret name or name pattern."
+    error_message = "Each additional secret ARN must specify Secrets Manager, a Region, a 12-digit AWS account ID, and a secret name that starts with a literal character before any wildcard."
   }
 }
 

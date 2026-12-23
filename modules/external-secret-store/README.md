@@ -38,8 +38,11 @@ that kind.
 
 Set `additional_secret_arns` in the module block to let the store read secrets outside its name
 prefix. The IAM policy grants the same read permissions for the store name prefix and each ARN
-in the list. Supply a complete secret ARN or use `*` and `?` in the secret name portion. Secrets
-Manager appends six random characters to a secret's ARN, so `-??????` matches a single secret name.
+in the list. Supply a complete secret ARN or use `*` and `?` after a literal prefix in the secret
+name portion. Each ARN must use the store's Secrets Manager Region and the AWS provider's
+account. Set `region` if the store should use a different Region from the AWS provider.
+Secrets Manager appends six random characters to a secret's ARN, so `-??????` matches a single
+secret name.
 
 ```hcl
 additional_secret_arns = [
@@ -102,7 +105,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_additional_secret_arns"></a> [additional\_secret\_arns](#input\_additional\_secret\_arns) | Additional AWS Secrets Manager secret ARNs the store role can read. Wildcards are supported in the secret name portion. | `list(string)` | `[]` | no |
+| <a name="input_additional_secret_arns"></a> [additional\_secret\_arns](#input\_additional\_secret\_arns) | Additional AWS Secrets Manager secret ARNs the store role can read. Wildcards require a literal prefix in the secret name portion. | `list(string)` | `[]` | no |
 | <a name="input_controller_role_arn"></a> [controller\_role\_arn](#input\_controller\_role\_arn) | ARN of the external-secrets controller's base IAM role. The store role trusts this principal so the controller can assume it (role chaining via spec.provider.aws.role). No static credentials are used. | `string` | n/a | yes |
 | <a name="input_external_secrets_api_version"></a> [external\_secrets\_api\_version](#input\_external\_secrets\_api\_version) | apiVersion for the SecretStore/ClusterSecretStore resource (chart 2.8.0 ships external-secrets.io/v1). | `string` | `"external-secrets.io/v1"` | no |
 | <a name="input_kind"></a> [kind](#input\_kind) | SecretStore (namespaced) or ClusterSecretStore (cluster-wide). | `string` | `"SecretStore"` | no |
