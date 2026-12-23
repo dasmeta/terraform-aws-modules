@@ -31,8 +31,21 @@ module "secret_store" {
 }
 ```
 
-A `ClusterSecretStore` is the same call with `kind = "ClusterSecretStore"`; the namespace is
-ignored for that kind because the resource is cluster scoped.
+Set `kind = "ClusterSecretStore"` for a cluster-scoped store. Terraform ignores `namespace` for
+that kind.
+
+## Additional secret ARNs
+
+Set `additional_secret_arns` in the module block to let the store read secrets outside its name
+prefix. The IAM policy grants the same read permissions for the store name prefix and each ARN
+in the list. Supply a complete secret ARN or use `*` and `?` in the secret name portion. Secrets
+Manager appends six random characters to a secret's ARN, so `-??????` matches a single secret name.
+
+```hcl
+additional_secret_arns = [
+  "arn:aws:secretsmanager:eu-central-1:123456789012:secret:shared/prod/api-??????",
+]
+```
 
 ## Auth model (no static credentials)
 
@@ -45,7 +58,8 @@ with no rotation. That mechanism has been removed. Instead:
   policy allows only the external-secrets controller's base role (`controller_role_arn`) to
   assume it.
 - The role is granted read-only access (`secretsmanager:GetSecretValue`, `GetResourcePolicy`,
-  `DescribeSecret`, `ListSecretVersionIds`) scoped to `secret:<name>*`.
+  `DescribeSecret`, `ListSecretVersionIds`) scoped to `secret:<name>*` and any additional secret
+  ARNs supplied by the caller.
 - The generated `SecretStore` sets `spec.provider.aws.role = <role_arn>`, so the controller
   (running with EKS Pod Identity / IRSA credentials) assumes this role to read the store's
   secrets. No `secretRef`, no IAM user, no access keys.
@@ -88,10 +102,11 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
+| <a name="input_additional_secret_arns"></a> [additional\_secret\_arns](#input\_additional\_secret\_arns) | Additional AWS Secrets Manager secret ARNs the store role can read. Wildcards are supported in the secret name portion. | `list(string)` | `[]` | no |
 | <a name="input_controller_role_arn"></a> [controller\_role\_arn](#input\_controller\_role\_arn) | ARN of the external-secrets controller's base IAM role. The store role trusts this principal so the controller can assume it (role chaining via spec.provider.aws.role). No static credentials are used. | `string` | n/a | yes |
 | <a name="input_external_secrets_api_version"></a> [external\_secrets\_api\_version](#input\_external\_secrets\_api\_version) | apiVersion for the SecretStore/ClusterSecretStore resource (chart 2.8.0 ships external-secrets.io/v1). | `string` | `"external-secrets.io/v1"` | no |
 | <a name="input_kind"></a> [kind](#input\_kind) | SecretStore (namespaced) or ClusterSecretStore (cluster-wide). | `string` | `"SecretStore"` | no |
-| <a name="input_name"></a> [name](#input\_name) | Secret store name. The store's IAM role is scoped to AWS Secrets Manager secrets whose name starts with this value (e.g. "app/prod" -> "app/prod*"). | `string` | n/a | yes |
+| <a name="input_name"></a> [name](#input\_name) | Secret store name. By default, the store role can read AWS Secrets Manager secrets whose names start with this value. | `string` | n/a | yes |
 | <a name="input_namespace"></a> [namespace](#input\_namespace) | Namespace for a SecretStore (ignored for ClusterSecretStore). | `string` | `"kube-system"` | no |
 | <a name="input_prefix"></a> [prefix](#input\_prefix) | Uniqueness prefix for the store's global IAM role name (needed for multi-region setups since IAM is global). | `string` | `""` | no |
 | <a name="input_region"></a> [region](#input\_region) | AWS region for the SecretsManager provider; defaults to the current region when empty. | `string` | `""` | no |

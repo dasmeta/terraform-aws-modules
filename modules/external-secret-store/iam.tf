@@ -18,7 +18,7 @@ resource "aws_iam_role" "store" {
   })
 }
 
-# Least-privilege read access scoped to secrets whose name starts with the store name.
+# Read access to secrets matching the store name prefix and any explicitly supplied ARNs.
 resource "aws_iam_policy" "store" {
   name        = "${local.role_name}-policy"
   description = "Read access for external-secrets store ${var.name} (secrets ${var.name}*)."
@@ -34,9 +34,10 @@ resource "aws_iam_policy" "store" {
           "secretsmanager:DescribeSecret",
           "secretsmanager:ListSecretVersionIds",
         ]
-        Resource = [
-          "arn:aws:secretsmanager:${local.region}:${data.aws_caller_identity.current.account_id}:secret:${var.name}*",
-        ]
+        Resource = distinct(concat(
+          ["arn:aws:secretsmanager:${local.region}:${data.aws_caller_identity.current.account_id}:secret:${var.name}*"],
+          var.additional_secret_arns,
+        ))
       }
     ]
   })
